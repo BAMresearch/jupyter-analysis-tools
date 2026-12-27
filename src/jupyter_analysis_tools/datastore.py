@@ -173,6 +173,10 @@ class DataStore:
         return self.ds.get_objects(**kwargs)
 
     def uploadDataset(self, obj, datasetType, fpaths=[]):
+        """Return the saved dataset or the first existing dataset with matching files.
+
+        An empty file list leaves the object unchanged and returns None.
+        """
         def _checkFile(localPath, remoteFiles):
             remoteFile = [f for f in remoteFiles if f.name == localPath.name]
             if not len(remoteFile):  # file exists in the dataset as well
@@ -181,6 +185,7 @@ class DataStore:
 
         if not len(fpaths):
             return  # nothing to do
+        matching_dataset = None
         for dataset in obj.get_datasets(type=datasetType):
             with tempfile.TemporaryDirectory() as tempdir:
                 dataset.download(destination=tempdir)
@@ -191,11 +196,17 @@ class DataStore:
                             f"All local files of {datasetType} match files in dataset, "
                             "not updating."
                         )
-                        continue  # skip deletion below
+                        if matching_dataset is None:
+                            matching_dataset = dataset
+                        continue  # keep checking the other datasets for stale files
             print(f"Dataset {datasetType} needs update, deleting existing dataset:")
             dataset.delete("Needs update")
+        if matching_dataset is not None:
+            return matching_dataset
+
         if not len(obj.get_datasets(type=datasetType)):  # didn't exist yet or all deleted
             dataset = self.ds.new_dataset(
                 type=datasetType, collection=obj.collection, object=obj, files=fpaths
             )
             dataset.save()
+            return dataset

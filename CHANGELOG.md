@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+* **datastore**: `DataStore.uploadDataset()` now returns the newly saved or matching dataset.
+
 ## v1.8.0 (2026-09-07)
 
 ### Bug fixes
